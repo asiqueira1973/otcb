@@ -29,6 +29,21 @@ const config: ExpoConfig = {
     blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.ACCESS_BACKGROUND_LOCATION'],
   },
   plugins: [
+    // Crash na abertura do Android (09/12/2026): o R8 do release tirava o construtor de
+    // androidx.work.impl.WorkDatabase_Impl, que o Room cria por reflexão quando o App Startup inicia o
+    // WorkManager (vem do react-native-maps). Estas regras guardam as classes *_Impl do Room inteiras.
+    [
+      'expo-build-properties',
+      {
+        android: {
+          extraProguardRules: [
+            '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+            '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+            '-keep class androidx.work.impl.** extends androidx.room.RoomDatabase { *; }',
+          ].join('\n'),
+        },
+      },
+    ],
     'expo-router',
     'expo-secure-store',
     'expo-font',
