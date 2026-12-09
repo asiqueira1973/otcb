@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Platform, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { palette, useTheme } from '../../components/theme';
@@ -24,11 +25,22 @@ export function regionFor(pontos: Ponto[]) {
   };
 }
 
+// O MapView no Android usa o Google Maps SDK, que fecha o app ("API key not found") sem a chave
+// com.google.android.geo.API_KEY no manifesto (android.config.googleMaps.apiKey no app.config.ts).
+// O iOS usa o Apple Maps e não precisa de chave. Bug de produção de 09/12/2026: como o histórico do
+// chat redesenha o bloco 'mapa', o app não abria mais no Android.
+// Recebe: nada. Devolve: true se o mapa pode ser montado nesta plataforma.
+export function mapaDisponivel(): boolean {
+  if (Platform.OS !== 'android') return true;
+  return Boolean(Constants.expoConfig?.android?.config?.googleMaps?.apiKey);
+}
+
 // Mini mapa do bloco 'mapa' (13.2; mapa não é aba, seção 28). Marcadores na cor do status; tocar abre a ficha.
 // Recebe: pontos e ação de abrir. Devolve: o mapa estático (sem rolagem para não brigar com o chat).
 export function MiniMap({ pontos, onOpen }: { pontos: Ponto[]; onOpen: (barId: string) => void }) {
   const theme = useTheme();
-  if (pontos.length === 0) return null;
+  // Sem chave no Android o bloco some; a lista e os cards de bar da mesma resposta continuam.
+  if (pontos.length === 0 || !mapaDisponivel()) return null;
   return (
     <View
       testID="bloco-mapa"

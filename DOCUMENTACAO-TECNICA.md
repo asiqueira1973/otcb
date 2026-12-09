@@ -368,7 +368,7 @@ Gasto total: cerca de 58 chamadas ao Google, 16 créditos do Firecrawl e 103 cla
 - Chat vazio mostra as sugestões da 15.4. Câmera e Passaporte avisam "em breve" até o 8.6 e o 8.7.
 - **Blocos (13.2):**
   - `lista_bares` e `card_bar`: comanda com pílulas ("confirmado", "provável", "a confirmar") e etiquetas, distância e colarinho;
-  - `mapa`: `react-native-maps` estático, pinos na cor do status;
+  - `mapa`: `react-native-maps` estático, pinos na cor do status; no Android só aparece com chave do Google Maps (`android.config.googleMaps.apiKey`), senão o bloco some (`mapaDisponivel`, ver "Android fechando na abertura");
   - `jogos` e `passaporte`;
   - `acao`: rota, Uber e ficha usam as coordenadas dos bares da mesma resposta.
 - Tocar no card abre a Ficha (A10).
@@ -582,6 +582,12 @@ Gasto total: cerca de 58 chamadas ao Google, 16 créditos do Firecrawl e 103 cla
 - **Versão do contrato do Passaporte:** `otcb_meu_passaporte(p_versao integer default 1)`; o selo Divulgador só vem com `p_versao >= 2`, que a 1.0.2 manda. O 1.0.1 e o agente (que chama sem argumento) continuam com os 5 selos.
 - **Descrições dos selos** em `copy.ts` com as regras do Grupo 1, mais a do Divulgador.
 - **Envio (20/11/2026):** iOS 1.0.2 (5) pelo `eas submit` e Android 1.0.2 (versionCode 7) pelo Play Console, os dois submetidos para revisão. A Play avisou que `android.hardware.screen.portrait` (vinda do `orientation: 'portrait'`) restringe aparelhos sem retrato (Chromebook, TV, XR); seguimos assim. Pendência para a próxima versão: declarar o recurso como opcional no manifesto.
+
+### Android fechando na abertura (09/12/2026)
+- **Sintoma:** um usuário de Android relatou que o app fecha logo ao abrir. Sem stack trace nem modelo do aparelho.
+- **Causa provável:** o bloco `mapa` do chat usa o `MapView` do `react-native-maps`, que no Android é o Google Maps SDK e fecha o app ("API key not found") sem `com.google.android.geo.API_KEY` no manifesto. O `app.config.ts` não configura essa chave (`npx expo config --type introspect` confirma: não há essa meta-data). O iOS usa o Apple Maps e não precisa de chave, por isso só o Android quebra. Como o Chat recarrega o histórico do banco com os blocos, depois da primeira resposta com mapa o app fecha em toda abertura (quem tem perfil vai direto ao Chat).
+- **Correção:** `mapaDisponivel()` em `src/features/bares/MiniMap.tsx`: no Android sem chave o `MiniMap` não monta o `MapView` (a lista e os cards da mesma resposta continuam). Com a chave no `app.config.ts`, o mapa volta sozinho. Teste `__tests__/chat/minimap-android.test.tsx`.
+- **Pendente (decisão do Alexandre):** criar uma chave do Maps SDK for Android restrita ao pacote `com.dablab.otcb` e ao SHA-1 da assinatura da Play, e pôr em `android.config.googleMaps.apiKey`; e testar o build num Android físico (o critério 4 do 8.11 ficou pendente no Android).
 
 ### Foto sem bar ligada ao bar sugerido em seguida (19/11/2026)
 - **Caso real:** o Alexandre tirou a foto num bar que não estava no app (saiu sem carimbo, nota 7,9) e cadastrou o bar 2 minutos depois; a foto ficou solta e ele não ganhou o carimbo.
